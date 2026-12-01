@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CHOQANA™ — Luxury Frozen Chocolate Banana</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+    :root {
+      --bg-black: #0B0908;
+      --gold: #D4AF37;
+      --gold-light: #F1D77E;
+      --cream: #F5EFE6;
+      --muted: #B8ABA0;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      background-color: var(--bg-black);
+      color: var(--cream);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-image:
+        radial-gradient(circle at 15% 0%, rgba(74, 42, 24, 0.3) 0%, transparent 45%),
+        radial-gradient(circle at 85% 100%, rgba(212, 175, 55, 0.08) 0%, transparent 45%);
+      min-height: 100vh;
+    }
+    .font-luxury { font-family: 'Cormorant Garamond', Georgia, serif; letter-spacing: 0.04em; }
+    .choqana-card {
+      background: linear-gradient(145deg, rgba(34, 23, 18, 0.94), rgba(18, 13, 10, 0.97));
+      border: 1px solid rgba(212, 175, 55, 0.24);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      transition: all 0.22s ease;
+    }
+    .choqana-card:hover { border-color: rgba(212, 175, 55, 0.55); }
+    .choqana-glass {
+      background: rgba(16, 12, 10, 0.88);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(212, 175, 55, 0.22);
+    }
+    .btn-gold {
+      background: linear-gradient(135deg, #E5C453 0%, #D4AF37 50%, #B08D22 100%);
+      color: #120D0A;
+      font-weight: 700;
+      box-shadow: 0 4px 18px rgba(212, 175, 55, 0.28);
+      transition: all 0.2s ease;
+    }
+    .btn-gold:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn-gold:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-outline-gold {
+      background: rgba(212, 175, 55, 0.07);
+      border: 1px solid rgba(212, 175, 55, 0.5);
+      color: var(--gold-light);
+    }
+    .text-gold-gradient {
+      background: linear-gradient(135deg, #F7E29C 0%, #D4AF37 55%, #A9831B 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .choqana-input {
+      background: #130E0B;
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      color: var(--cream);
+    }
+    .choqana-input:focus { outline: none; border-color: var(--gold); }
+    .status-new { background: rgba(239, 68, 68, 0.18); color: #FCA5A5; border: 1px solid rgba(239, 68, 68, 0.45); }
+    .status-preparing { background: rgba(212, 175, 55, 0.18); color: #FDE68A; border: 1px solid rgba(212, 175, 55, 0.5); }
+    .status-ready { background: rgba(16, 185, 129, 0.18); color: #6EE7B7; border: 1px solid rgba(16, 185, 129, 0.45); }
+    .status-completed { background: rgba(148, 163, 184, 0.15); color: #CBD5E1; border: 1px solid rgba(148, 163, 184, 0.35); }
+    .status-rejected { background: rgba(127, 29, 29, 0.35); color: #FDA4AF; border: 1px solid rgba(225, 29, 72, 0.4); }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade-up { animation: fadeUp 0.35s ease forwards; }
+  </style>
+</head>
+<body class="pb-24">
+
+  <!-- GLOBAL HEADER -->
+  <header class="sticky top-0 z-40 choqana-glass">
+    <div class="max-w-6xl mx-auto px-4 h-20 flex items-center justify-between">
+      <button onclick="switchView('home')" class="inline-flex flex-col items-center text-left">
+        <svg class="w-8 h-5 mb-0.5" viewBox="0 0 64 36" fill="none">
+          <path d="M12 24C22 30 42 29 53 13C55 10 52 7 49 9C39 21 23 22 14 18C11 17 9 22 12 24Z" fill="#D4AF37" stroke="#F7E29C" stroke-width="1.5"/>
+        </svg>
+        <span class="font-luxury text-xl sm:text-2xl font-bold tracking-[0.16em] text-gold-gradient leading-none">CHOQANA<sup class="text-[10px] text-[#D4AF37]">™</sup></span>
+        <span class="text-[8px] tracking-[0.25em] uppercase text-[#B8ABA0] mt-1">Frozen Chocolate Banana</span>
+      </button>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button onclick="switchView('menu')" class="text-xs sm:text-sm px-3 py-2 rounded-xl hover:text-[#D4AF37]">Menu</button>
+        <button onclick="switchView('track')" class="text-xs px-3 py-2 rounded-xl btn-outline-gold">Track</button>
+        <button onclick="switchView('login')" class="text-xs px-3 py-2 rounded-xl bg-[#1E140E] border border-[#D4AF37]/30 text-[#B8ABA0] hover:text-[#F1D77E]">Portal</button>
+        <button onclick="switchView('cart')" class="p-2.5 rounded-xl choqana-card flex items-center gap-1.5">
+          <span class="text-[#D4AF37]">🛒</span>
+          <span id="nav-cart-count" class="bg-[#D4AF37] text-[#120D0A] text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- TABLE QR BANNER -->
+  <div id="qr-table-banner" class="hidden bg-[#2A1D16] border-b border-[#D4AF37]/40 py-2 px-4 text-center text-xs">
+    <span class="text-[#F1D77E] font-bold">Table <span id="qr-table-label"></span> Detected</span> — Scan & Order directly to your table.
+  </div>
+
+  <!-- VIEW 1: CUSTOMER HOME -->
+  <section id="view-home" class="app-view max-w-6xl mx-auto px-4 pt-8 space-y-12 animate-fade-up">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      <div class="lg:col-span-6 space-y-5">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#D4AF37]/35 bg-[#1E140E] text-xs uppercase tracking-[0.2em] text-[#F1D77E]">
+          Scan • Order • Enjoy
+        </div>
+        <h1 class="font-luxury text-4xl sm:text-6xl font-bold leading-tight">
+          Frozen Chocolate <span class="text-gold-gradient italic">Banana</span>, Crafted to Perfection.
+        </h1>
+        <p class="text-[#B8ABA0] text-sm sm:text-base leading-relaxed">
+          Flash-frozen Cavendish bananas dipped in single-origin Belgian couverture chocolate and roasted nut crunches.
+        </p>
+        <div class="grid grid-cols-2 gap-3 max-w-md">
+          <button onclick="selectModeAndMenu('dine_in')" class="py-3.5 px-4 rounded-xl choqana-card font-semibold text-sm">🍽️ Dine-in</button>
+          <button onclick="selectModeAndMenu('takeaway')" class="py-3.5 px-4 rounded-xl btn-gold text-sm">🛍️ Takeaway</button>
+        </div>
+      </div>
+      <div class="lg:col-span-6">
+        <div class="rounded-3xl overflow-hidden choqana-card p-3 relative">
+          <img src="https://images.unsplash.com/photo-1606312619070-d48b4c652a52?auto=format&fit=crop&w=1000&q=85" class="w-full h-72 sm:h-96 object-cover rounded-2xl" />
+          <div class="absolute bottom-6 left-6 right-6 p-4 rounded-2xl bg-[#0B0908]/90 border border-[#D4AF37]/40 flex items-center justify-between">
+            <div>
+              <p class="text-[10px] uppercase tracking-widest text-[#D4AF37]">Chef Signature</p>
+              <p class="font-luxury text-lg font-bold">Nutella Crunch & Belgian Chocolate</p>
+            </div>
+            <button onclick="switchView('menu')" class="btn-gold px-4 py-2 rounded-xl text-xs">Order Now</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="flex justify-between items-end mb-5">
+        <h2 class="font-luxury text-3xl font-bold">Signature Creations</h2>
+        <button onclick="switchView('menu')" class="text-xs text-[#F1D77E] underline">View Full Menu →</button>
+      </div>
+      <div id="home-featured-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: CUSTOMER MENU -->
+  <section id="view-menu" class="app-view hidden max-w-6xl mx-auto px-4 pt-6 space-y-5 animate-fade-up">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="grid grid-cols-2 gap-2 w-64">
+        <button id="menu-mode-dine_in" onclick="setOrderMode('dine_in')" class="py-2 rounded-xl text-xs font-bold choqana-card">🍽️ Dine-in</button>
+        <button id="menu-mode-takeaway" onclick="setOrderMode('takeaway')" class="py-2 rounded-xl text-xs font-bold btn-gold">🛍️ Takeaway</button>
+      </div>
+      <input id="menu-search" oninput="renderMenuGrid()" type="text" placeholder="Search flavours..." class="choqana-input rounded-xl px-4 py-2 text-xs w-full sm:w-64" />
+    </div>
+
+    <div id="category-pills" class="flex gap-2 overflow-x-auto pb-2"></div>
+    <div id="menu-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+  </section>
+
+  <!-- VIEW 3: CART & CHECKOUT -->
+  <section id="view-cart" class="app-view hidden max-w-4xl mx-auto px-4 pt-6 space-y-6 animate-fade-up">
+    <div class="flex items-center justify-between">
+      <h1 class="font-luxury text-3xl font-bold">Your Cart & Checkout</h1>
+      <button onclick="switchView('menu')" class="text-xs text-[#F1D77E]">+ Add More Items</button>
+    </div>
+
+    <div id="cart-empty" class="hidden choqana-card rounded-3xl p-10 text-center space-y-3">
+      <p class="text-3xl">🍌</p>
+      <p class="font-luxury text-2xl font-bold">Your bag is empty</p>
+      <button onclick="switchView('menu')" class="btn-gold px-6 py-2.5 rounded-xl text-xs">Browse Menu</button>
+    </div>
+
+    <div id="cart-filled" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-6 space-y-3" id="cart-items-list"></div>
+
+      <form onsubmit="submitCustomerOrder(event)" class="lg:col-span-6 choqana-card rounded-2xl p-5 space-y-4">
+        <h2 class="font-luxury text-xl font-bold text-[#F1D77E]">Order & Payment Details</h2>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="cart-mode-dine_in" onclick="setOrderMode('dine_in')" class="py-2.5 rounded-xl text-xs font-bold choqana-card">🍽️ Dine-in</button>
+          <button type="button" id="cart-mode-takeaway" onclick="setOrderMode('takeaway')" class="py-2.5 rounded-xl text-xs font-bold btn-gold">🛍️ Takeaway</button>
+        </div>
+
+        <div id="table-select-box">
+          <label class="text-xs text-[#B8ABA0] block mb-1">Table Number *</label>
+          <select id="cart-table-no" onchange="localStorage.setItem('CHOQANA_TABLE', this.value)" class="w-full choqana-input rounded-xl px-3.5 py-2.5 text-xs">
+            <option value="">-- Select Table --</option>
+            <option value="T1">Table T1</option><option value="T2">Table T2</option><option value="T3">Table T3</option>
+            <option value="T4">Table T4</option><option value="T5">Table T5</option><option value="T6">Table T6</option>
+            <option value="T7">Table T7</option><option value="T8">Table T8</option><option value="T9">Table T9</option><option value="T10">Table T10</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input id="cust-name" type="text" required placeholder="Your Full Name *" class="choqana-input rounded-xl px-3.5 py-2.5 text-xs" />
+          <input id="cust-mobile" type="tel" required pattern="[0-9]{10}" maxlength="10" placeholder="10-Digit Mobile *" class="choqana-input rounded-xl px-3.5 py-2.5 text-xs" />
+        </div>
+        <input id="cust-notes" type="text" placeholder="Special instructions (optional)" class="w-full choqana-input rounded-xl px-3.5 py-2.5 text-xs" />
+
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <label class="cursor-pointer">
+            <input type="radio" name="pay_method" value="upi" checked onchange="toggleUPIBox()" class="peer hidden" />
+            <div class="p-3 rounded-xl border border-[#D4AF37]/30 peer-checked:border-[#D4AF37] peer-checked:bg-[#D4AF37]/15 text-center text-xs font-bold">📱 UPI Pay</div>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="pay_method" value="cash" onchange="toggleUPIBox()" class="peer hidden" />
+            <div class="p-3 rounded-xl border border-[#D4AF37]/30 peer-checked:border-[#D4AF37] peer-checked:bg-[#D4AF37]/15 text-center text-xs font-bold">💵 Cash</div>
+          </label>
+        </div>
+
+        <div id="upi-qr-box" class="p-3.5 rounded-xl bg-[#130E0B] border border-[#D4AF37]/30 flex items-center gap-3.5">
+          <img id="checkout-upi-qr" src="" class="w-24 h-24 rounded-lg bg-white p-1 shrink-0" />
+          <div class="space-y-1.5 text-xs w-full">
+            <p class="text-[#F1D77E] font-bold">UPI: <span id="checkout-upi-id">choqana@upi</span></p>
+            <input id="upi-utr-input" type="text" placeholder="UPI Ref / UTR ID (Optional)" class="w-full choqana-input rounded-lg px-2.5 py-1.5 text-[11px]" />
+          </div>
+        </div>
+
+        <div class="border-t border-[#D4AF37]/20 pt-3 flex justify-between text-lg font-bold">
+          <span>Total Payable</span>
+          <span id="cart-total-display" class="text-[#F1D77E]">₹0</span>
+        </div>
+
+        <button id="place-order-btn" type="submit" class="w-full btn-gold py-3.5 rounded-xl text-sm font-bold">Place Order Now</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- VIEW 4: LIVE ORDER TRACKING -->
+  <section id="view-track" class="app-view hidden max-w-xl mx-auto px-4 pt-8 space-y-5 animate-fade-up">
+    <div class="choqana-card rounded-2xl p-4 flex gap-2">
+      <input id="track-input" type="text" placeholder="Enter Order ID (e.g. #C101)" class="w-full choqana-input rounded-xl px-4 py-2.5 text-xs uppercase" />
+      <button onclick="searchOrder()" class="btn-gold px-5 py-2.5 rounded-xl text-xs">Track</button>
+    </div>
+
+    <div id="track-card" class="hidden choqana-card rounded-3xl p-6 space-y-5">
+      <div class="flex justify-between items-center border-b border-[#D4AF37]/20 pb-4">
+        <div>
+          <p class="text-[11px] uppercase tracking-widest text-[#D4AF37]">Live Order Status</p>
+          <h2 id="track-code" class="font-luxury text-4xl font-bold">#C101</h2>
+          <p id="track-meta" class="text-xs text-[#B8ABA0]"></p>
+        </div>
+        <span id="track-badge" class="px-3.5 py-1 rounded-full text-xs font-bold uppercase">New</span>
+      </div>
+
+      <div class="grid grid-cols-4 gap-2 text-center text-[11px] font-bold">
+        <div id="st-new" class="p-2.5 rounded-xl border border-[#D4AF37]/25">📩 Received</div>
+        <div id="st-preparing" class="p-2.5 rounded-xl border border-[#D4AF37]/25 opacity-40">🍫 Preparing</div>
+        <div id="st-ready" class="p-2.5 rounded-xl border border-[#D4AF37]/25 opacity-40">✨ Ready</div>
+        <div id="st-completed" class="p-2.5 rounded-xl border border-[#D4AF37]/25 opacity-40">🎉 Served</div>
+      </div>
+
+      <div id="track-items" class="space-y-1.5 text-xs"></div>
+      <div class="border-t border-[#D4AF37]/20 pt-3 flex justify-between font-bold">
+        <span id="track-pay" class="text-xs text-[#B8ABA0] uppercase"></span>
+        <span id="track-total" class="text-xl text-[#F1D77E]">₹0</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 5: STAFF & OWNER LOGIN -->
+  <section id="view-login" class="app-view hidden max-w-md mx-auto px-4 pt-12 animate-fade-up">
+    <div class="choqana-card rounded-3xl p-7 space-y-5">
+      <div class="text-center">
+        <h2 class="font-luxury text-3xl font-bold">Command Portal</h2>
+        <p class="text-xs text-[#B8ABA0] mt-1">Owner & Staff Secure Sign In</p>
+      </div>
+      <form onsubmit="portalLogin(event)" class="space-y-4">
+        <input id="login-email" type="email" required placeholder="owner@choqana.com" class="w-full choqana-input rounded-xl px-4 py-3 text-sm" />
+        <input id="login-pass" type="password" required placeholder="Password" class="w-full choqana-input rounded-xl px-4 py-3 text-sm" />
+        <button id="login-btn" type="submit" class="w-full btn-gold py-3.5 rounded-xl text-sm">Sign In</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- VIEW 6: STAFF KITCHEN DASHBOARD -->
+  <section id="view-staff" class="app-view hidden max-w-5xl mx-auto px-4 pt-6 space-y-5 animate-fade-up">
+    <div class="flex flex-wrap justify-between items-center gap-3">
+      <div>
+        <h1 class="font-luxury text-3xl font-bold">Staff Kitchen Board</h1>
+        <p class="text-xs text-emerald-400">● Live Realtime Sync Active</p>
+      </div>
+      <div class="flex gap-2">
+        <button id="switch-to-owner-btn" onclick="switchView('admin')" class="hidden text-xs px-3.5 py-2 rounded-xl btn-outline-gold">Owner View</button>
+        <button onclick="portalLogout()" class="text-xs px-3.5 py-2 rounded-xl bg-red-950/60 text-red-200 border border-red-500/30">Logout</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-4 gap-2">
+      <button onclick="setStaffTab('new')" id="stab-new" class="py-2.5 rounded-xl text-xs font-bold btn-gold">New (<span id="sc-new">0</span>)</button>
+      <button onclick="setStaffTab('preparing')" id="stab-preparing" class="py-2.5 rounded-xl text-xs font-bold choqana-card">Preparing (<span id="sc-preparing">0</span>)</button>
+      <button onclick="setStaffTab('ready')" id="stab-ready" class="py-2.5 rounded-xl text-xs font-bold choqana-card">Ready (<span id="sc-ready">0</span>)</button>
+      <button onclick="setStaffTab('completed')" id="stab-completed" class="py-2.5 rounded-xl text-xs font-bold choqana-card">Done (<span id="sc-completed">0</span>)</button>
+    </div>
+
+    <div id="staff-orders-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+  </section>
+
+  <!-- VIEW 7: OWNER ADMIN DASHBOARD -->
+  <section id="view-admin" class="app-view hidden max-w-6xl mx-auto px-4 pt-6 space-y-6 animate-fade-up">
+    <div class="flex flex-wrap justify-between items-center gap-3">
+      <div>
+        <h1 class="font-luxury text-3xl font-bold">Owner Admin Dashboard</h1>
+        <p class="text-xs text-[#B8ABA0]">Complete CHOQANA™ Control Center</p>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="switchView('staff')" class="text-xs px-3 py-2 rounded-xl btn-outline-gold">Kitchen Board</button>
+        <button onclick="downloadCSV()" class="text-xs px-3 py-2 rounded-xl btn-outline-gold">⬇ CSV</button>
+        <button onclick="portalLogout()" class="text-xs px-3 py-2 rounded-xl bg-red-950/60 text-red-200 border border-red-500/30">Logout</button>
+      </div>
+    </div>
+
+    <!-- Admin Sub-Tabs -->
+    <div class="flex gap-2 overflow-x-auto pb-1">
+      <button onclick="setAdminSubTab('overview')" id="atab-overview" class="atab-btn btn-gold px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap">📊 Overview</button>
+      <button onclick="setAdminSubTab('products')" id="atab-products" class="atab-btn choqana-card px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap">🍌 Products</button>
+      <button onclick="setAdminSubTab('inventory')" id="atab-inventory" class="atab-btn choqana-card px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap">📦 Stock</button>
+      <button onclick="setAdminSubTab('qrcodes')" id="atab-qrcodes" class="atab-btn choqana-card px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap">📱 Table QRs</button>
+      <button onclick="setAdminSubTab('settings')" id="atab-settings" class="atab-btn choqana-card px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap">⚙️ Settings</button>
+    </div>
+
+    <!-- Overview -->
+    <div id="asub-overview" class="asub-panel space-y-5">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="choqana-card rounded-2xl p-4"><p class="text-xs text-[#B8ABA0]">Total Revenue</p><p id="kpi-rev" class="text-2xl font-bold text-[#F1D77E] mt-1">₹0</p></div>
+        <div class="choqana-card rounded-2xl p-4"><p class="text-xs text-[#B8ABA0]">Total Orders</p><p id="kpi-ord" class="text-2xl font-bold mt-1">0</p></div>
+        <div class="choqana-card rounded-2xl p-4"><p class="text-xs text-[#B8ABA0]">Avg Order Value</p><p id="kpi-aov" class="text-2xl font-bold mt-1">₹0</p></div>
+        <div class="choqana-card rounded-2xl p-4"><p class="text-xs text-[#B8ABA0]">Est. Profit</p><p id="kpi-prof" class="text-2xl font-bold text-emerald-400 mt-1">₹0</p></div>
+      </div>
+      <div class="choqana-card rounded-2xl p-5"><h3 class="font-luxury text-xl font-bold mb-3">Sales Trend</h3><div class="h-56"><canvas id="adminChart"></canvas></div></div>
+      <div class="choqana-card rounded-2xl p-5"><h3 class="font-luxury text-xl font-bold mb-3">Recent Orders</h3><div id="admin-recent-list" class="space-y-2 text-xs"></div></div>
+    </div>
+
+    <!-- Products -->
+    <div id="asub-products" class="asub-panel hidden space-y-4">
+      <form onsubmit="addNewProduct(event)" class="choqana-card rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+        <input id="np-name" required placeholder="Product Name" class="choqana-input rounded-xl px-3 py-2 text-xs" />
+        <input id="np-price" type="number" required placeholder="Price ₹" class="choqana-input rounded-xl px-3 py-2 text-xs" />
+        <input id="np-cost" type="number" required placeholder="Cost ₹" class="choqana-input rounded-xl px-3 py-2 text-xs" />
+        <input id="np-img" type="url" required placeholder="Image URL" class="choqana-input rounded-xl px-3 py-2 text-xs" />
+        <button type="submit" class="btn-gold rounded-xl py-2 text-xs font-bold">+ Add Item</button>
+      </form>
+      <div id="admin-products-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </div>
+
+    <!-- Inventory -->
+    <div id="asub-inventory" class="asub-panel hidden choqana-card rounded-2xl p-5 space-y-3">
+      <h3 class="font-luxury text-xl font-bold">Stock Management</h3>
+      <div id="admin-stock-list" class="space-y-2.5"></div>
+    </div>
+
+    <!-- QR Codes -->
+    <div id="asub-qrcodes" class="asub-panel hidden choqana-card rounded-2xl p-5 space-y-4">
+      <h3 class="font-luxury text-xl font-bold">Printable Table QR Codes</h3>
+      <div id="admin-qr-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+    </div>
+
+    <!-- Settings -->
+    <div id="asub-settings" class="asub-panel hidden choqana-card rounded-2xl p-5 max-w-md space-y-3">
+      <h3 class="font-luxury text-xl font-bold">Merchant UPI Settings</h3>
+      <input id="set-upi" type="text" placeholder="yourname@upi" class="w-full choqana-input rounded-xl px-3.5 py-2.5 text-sm" />
+      <button onclick="saveUPISetting()" class="btn-gold px-5 py-2.5 rounded-xl text-xs font-bold">Save UPI ID</button>
+    </div>
+  </section>
+
+  <!-- FLOATING BOTTOM CART BAR -->
+  <div id="floating-bar" class="hidden fixed bottom-4 inset-x-4 z-40 max-w-xl mx-auto">
+    <div class="choqana-card rounded-2xl px-5 py-3 flex items-center justify-between border-[#D4AF37]/60 bg-[#140E0B]/95">
+      <div>
+        <p class="text-[11px] text-[#B8ABA0]"><span id="fbar-qty">0</span> Items</p>
+        <p id="fbar-total" class="text-base font-bold text-[#F1D77E]">₹0</p>
+      </div>
+      <button onclick="switchView('cart')" class="btn-gold px-5 py-2.5 rounded-xl text-xs">View Cart →</button>
+    </div>
+  </div>
+
+  <script>
+    // 1. SUPABASE CONNECTION (Pre-configured for CHOQANA)
+    const SUPABASE_URL = "https://aklgmrdqgfggjkgfwbfj.supabase.co";
+    const SUPABASE_ANON_KEY = "Sb_publishable_aHadd0RZgB9b8U9WHtzXSA_QJfOlnli";
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let products = [], categories = [], orders = [], currentUser = null, staffTab = 'new', activeCat = 'all', chartObj = null;
+    let settings = { upi_id: 'choqana@upi', upi_merchant_name: 'CHOQANA', tax_percent: 0 };
+
+    const fmt = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
+    const getCart = () => JSON.parse(localStorage.getItem('CHOQANA_CART') || '[]');
+    const saveCart = (c) => { localStorage.setItem('CHOQANA_CART', JSON.stringify(c)); updateCartUI(); };
+
+    function toast(msg) {
+      const d = document.createElement('div');
+      d.className = 'fixed top-5 right-5 z-50 px-4 py-3 rounded-xl bg-[#1F1510] border border-[#D4AF37] text-xs font-semibold shadow-2xl';
+      d.textContent = msg;
+      document.body.appendChild(d);
+      setTimeout(() => d.remove(), 3000);
+    }
+
+    function switchView(view) {
+      document.querySelectorAll('.app-view').forEach(el => el.classList.add('hidden'));
+      document.getElementById('view-' + view).classList.remove('hidden');
+      if (view === 'cart') renderCart();
+      if (view === 'staff') loadOrders();
+      if (view === 'admin') { loadOrders(); renderAdminQRs(); }
+      window.scrollTo(0, 0);
+    }
+
+    function setOrderMode(mode) {
+      localStorage.setItem('CHOQANA_MODE', mode);
+      ['dine_in', 'takeaway'].forEach(m => {
+        ['menu-mode-', 'cart-mode-'].forEach(prefix => {
+          const b = document.getElementById(prefix + m);
+          if (!b) return;
+          b.className = m === mode ? 'py-2.5 rounded-xl text-xs font-bold btn-gold' : 'py-2.5 rounded-xl text-xs font-bold choqana-card';
+        });
+      });
+      const tbox = document.getElementById('table-select-box');
+      if (tbox) tbox.style.display = mode === 'dine_in' ? 'block' : 'none';
+    }
+
+    function selectModeAndMenu(mode) { setOrderMode(mode); switchView('menu'); }
+
+    function updateCartUI() {
+      const cart = getCart();
+      const qty = cart.reduce((s, i) => s + i.quantity, 0);
+      const tot = cart.reduce((s, i) => s + i.price * i.quantity, 0);
+      document.getElementById('nav-cart-count').textContent = qty;
+      const bar = document.getElementById('floating-bar');
+      if (qty > 0) {
+        bar.classList.remove('hidden');
+        document.getElementById('fbar-qty').textContent = qty;
+        document.getElementById('fbar-total').textContent = fmt(tot);
+      } else {
+        bar.classList.add('hidden');
+      }
+    }
+
+    async function initApp() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('table')) {
+        const t = params.get('table').toUpperCase();
+        localStorage.setItem('CHOQANA_MODE', 'dine_in');
+        localStorage.setItem('CHOQANA_TABLE', t);
+        document.getElementById('qr-table-banner').classList.remove('hidden');
+        document.getElementById('qr-table-label').textContent = t;
+      }
+      setOrderMode(localStorage.getItem('CHOQANA_MODE') || 'takeaway');
+      document.getElementById('cart-table-no').value = localStorage.getItem('CHOQANA_TABLE') || '';
+
+      const [{ data: s }, { data: c }, { data: p }] = await Promise.all([
+        db.from('business_settings').select('*').eq('id', 1).single(),
+        db.from('categories').select('*').order('sort_order'),
+        db.from('products').select('*, categories(name, slug), inventory(stock_qty)').order('created_at')
+      ]);
+      if (s) { settings = s; document.getElementById('set-upi').value = s.upi_id; }
+      categories = c || [];
+      products = p || [];
+
+      renderHomeFeatured();
+      renderMenuGrid();
+      updateCartUI();
+
+      const lastCode = localStorage.getItem('CHOQANA_LAST_ORDER');
+      if (lastCode) { document.getElementById('track-input').value = lastCode; trackOrder(lastCode); }
+
+      db.channel('choqana-realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
+          if (currentUser) loadOrders();
+          const code = document.getElementById('track-input').value.trim();
+          if (code) trackOrder(code);
+        }).subscribe();
+    }
+
+    function cardHTML(p) {
+      const soldOut = !p.is_available || (p.inventory?.stock_qty ?? 50) <= 0;
+      return `
+        <div class="choqana-card rounded-2xl overflow-hidden flex flex-col justify-between">
+          <div class="relative">
+            <img src="${p.image_url}" class="w-full h-44 object-cover ${soldOut ? 'opacity-40 grayscale' : ''}" />
+            ${p.badge ? `<span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-black/80 text-[#F1D77E] border border-[#D4AF37]/40">${p.badge}</span>` : ''}
+          </div>
+          <div class="p-4 space-y-2">
+            <h3 class="font-bold text-base">${p.name}</h3>
+            <p class="text-xs text-[#B8ABA0] line-clamp-2">${p.description}</p>
+            <div class="flex justify-between items-center pt-1">
+              <span class="text-lg font-bold text-[#F1D77E]">${fmt(p.price)}</span>
+              <button ${soldOut ? 'disabled' : ''} onclick="addToCart('${p.id}')" class="w-9 h-9 rounded-full btn-gold text-lg">+</button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderHomeFeatured() {
+      document.getElementById('home-featured-grid').innerHTML = products.slice(0, 4).map(cardHTML).join('');
+    }
+
+    function renderMenuGrid() {
+      const tabs = [{ slug: 'all', name: 'All' }, ...categories];
+      document.getElementById('category-pills').innerHTML = tabs.map(c =>
+        `<button onclick="activeCat='${c.slug}';renderMenuGrid()" class="px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${activeCat === c.slug ? 'btn-gold' : 'choqana-card'}">${c.name}</button>`
+      ).join('');
+
+      const q = (document.getElementById('menu-search').value || '').toLowerCase();
+      const list = products.filter(p => (activeCat === 'all' || p.categories?.slug === activeCat) && p.name.toLowerCase().includes(q));
+      document.getElementById('menu-grid').innerHTML = list.map(cardHTML).join('');
+    }
+
+    function addToCart(id) {
+      const p = products.find(x => x.id === id);
+      if (!p) return;
+      const cart = getCart();
+      const ex = cart.find(x => x.product_id === id);
+      if (ex) ex.quantity++;
+      else cart.push({ product_id: p.id, name: p.name, price: Number(p.price), image_url: p.image_url, quantity: 1 });
+      saveCart(cart);
+      toast(`Added ${p.name}`);
+    }
+
+    function renderCart() {
+      const cart = getCart();
+      if (!cart.length) {
+        document.getElementById('cart-empty').classList.remove('hidden');
+        document.getElementById('cart-filled').classList.add('hidden');
+        return;
+      }
+      document.getElementById('cart-empty').classList.add('hidden');
+      document.getElementById('cart-filled').classList.remove('hidden');
+
+      document.getElementById('cart-items-list').innerHTML = cart.map((item, i) => `
+        <div class="choqana-card rounded-2xl p-3.5 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <img src="${item.image_url}" class="w-14 h-14 rounded-xl object-cover" />
+            <div><p class="font-bold text-sm">${item.name}</p><p class="text-xs text-[#F1D77E]">${fmt(item.price)}</p></div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="modQty(${i},-1)" class="w-7 h-7 rounded-lg bg-[#130E0B] border border-[#D4AF37]/30 font-bold">−</button>
+            <span class="text-sm font-bold w-5 text-center">${item.quantity}</span>
+            <button onclick="modQty(${i},1)" class="w-7 h-7 rounded-lg bg-[#130E0B] border border-[#D4AF37]/30 font-bold">+</button>
+          </div>
+        </div>`).join('');
+
+      const total = cart.reduce((s, i) => s + i.price * i.quantity, 0);
+      document.getElementById('cart-total-display').textContent = fmt(total);
+      document.getElementById('checkout-upi-id').textContent = settings.upi_id;
+      const upiUrl = `upi://pay?pa=${encodeURIComponent(settings.upi_id)}&pn=CHOQANA&am=${total}&cu=INR`;
+      document.getElementById('checkout-upi-qr').src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(upiUrl)}`;
+    }
+
+    function modQty(idx, d) {
+      const cart = getCart();
+      cart[idx].quantity += d;
+      if (cart[idx].quantity <= 0) cart.splice(idx, 1);
+      saveCart(cart);
+      renderCart();
+    }
+
+    function toggleUPIBox() {
+      const m = document.querySelector('input[name="pay_method"]:checked').value;
+      document.getElementById('upi-qr-box').style.display = m === 'upi' ? 'flex' : 'none';
+    }
+
+    async function submitCustomerOrder(e) {
+      e.preventDefault();
+      const mode = localStorage.getItem('CHOQANA_MODE') || 'takeaway';
+      const tableNo = document.getElementById('cart-table-no').value;
+      if (mode === 'dine_in' && !tableNo) return toast('Please select Table Number');
+
+      const btn = document.getElementById('place-order-btn');
+      btn.disabled = true; btn.textContent = 'Placing Order...';
+
+      const { data, error } = await db.rpc('create_choqana_order', {
+        p_customer_name: document.getElementById('cust-name').value.trim(),
+        p_customer_mobile: document.getElementById('cust-mobile').value.trim(),
+        p_order_type: mode,
+        p_table_number: tableNo,
+        p_payment_method: document.querySelector('input[name="pay_method"]:checked').value,
+        p_transaction_ref: document.getElementById('upi-utr-input').value.trim(),
+        p_notes: document.getElementById('cust-notes').value.trim(),
+        p_items: getCart().map(c => ({ product_id: c.product_id, quantity: c.quantity }))
+      });
+
+      btn.disabled = false; btn.textContent = 'Place Order Now';
+      if (error) return toast(error.message);
+
+      localStorage.removeItem('CHOQANA_CART');
+      localStorage.setItem('CHOQANA_LAST_ORDER', data.order_code);
+      updateCartUI();
+      document.getElementById('track-input').value = data.order_code;
+      await trackOrder(data.order_code);
+      switchView('track');
+      toast(`Order ${data.order_code} Placed!`);
+    }
+
+    async function searchOrder() {
+      let code = document.getElementById('track-input').value.trim().toUpperCase();
+      if (!code) return;
+      if (!code.startsWith('#')) code = '#' + code;
+      await trackOrder(code);
+    }
+
+    async function trackOrder(code) {
+      const { data: o } = await db.from('orders').select('*, order_items(*), payments(*)').eq('order_code', code).single();
+      if (!o) return toast('Order not found');
+      document.getElementById('track-card').classList.remove('hidden');
+      document.getElementById('track-code').textContent = o.order_code;
+      document.getElementById('track-meta').textContent = `${o.order_type === 'dine_in' ? 'Dine-in • ' + o.table_number : 'Takeaway'} • ${o.customer_name}`;
+      const badge = document.getElementById('track-badge');
+      badge.className = `px-3.5 py-1 rounded-full text-xs font-bold uppercase status-${o.status}`;
+      badge.textContent = o.status;
+
+      const stages = ['new', 'preparing', 'ready', 'completed'];
+      stages.forEach((s, i) => {
+        const el = document.getElementById('st-' + s);
+        if (i <= stages.indexOf(o.status)) { el.classList.remove('opacity-40'); el.classList.add('bg-[#D4AF37]/20', 'border-[#D4AF37]'); }
+        else { el.classList.add('opacity-40'); el.classList.remove('bg-[#D4AF37]/20', 'border-[#D4AF37]'); }
+      });
+
+      document.getElementById('track-items').innerHTML = (o.order_items || []).map(i => `<div class="flex justify-between"><span>${i.quantity}× ${i.product_name}</span><span>${fmt(i.line_total)}</span></div>`).join('');
+      const pay = Array.isArray(o.payments) ? o.payments[0] : o.payments;
+      document.getElementById('track-pay').textContent = pay ? `${pay.method} (${pay.status})` : '';
+      document.getElementById('track-total').textContent = fmt(o.total_amount);
+    }
+
+    // AUTH & DASHBOARDS
+    async function portalLogin(e) {
+      e.preventDefault();
+      const { data, error } = await db.auth.signInWithPassword({
+        email: document.getElementById('login-email').value.trim(),
+        password: document.getElementById('login-pass').value
+      });
+      if (error) return toast(error.message);
+
+      const { data: prof } = await db.from('profiles').select('*').eq('id', data.user.id).single();
+      if (!prof || !prof.is_active) return toast('Access denied');
+      currentUser = prof;
+      if (prof.role === 'owner') {
+        document.getElementById('switch-to-owner-btn').classList.remove('hidden');
+        switchView('admin');
+      } else {
+        switchView('staff');
+      }
+    }
+
+    async function portalLogout() {
+      await db.auth.signOut();
+      currentUser = null;
+      switchView('home');
+    }
+
+    async function loadOrders() {
+      const { data } = await db.from('orders').select('*, order_items(*), payments(*)').order('created_at', { ascending: false });
+      orders = data || [];
+      renderStaffBoard();
+      renderAdminOverview();
+    }
+
+    function setStaffTab(st) {
+      staffTab = st;
+      ['new', 'preparing', 'ready', 'completed'].forEach(t => {
+        document.getElementById('stab-' + t).className = t === st ? 'py-2.5 rounded-xl text-xs font-bold btn-gold' : 'py-2.5 rounded-xl text-xs font-bold choqana-card';
+      });
+      renderStaffBoard();
+    }
+
+    function renderStaffBoard() {
+      ['new', 'preparing', 'ready', 'completed'].forEach(t => {
+        document.getElementById('sc-' + t).textContent = orders.filter(o => o.status === t).length;
+      });
+      const list = orders.filter(o => o.status === staffTab);
+      document.getElementById('staff-orders-grid').innerHTML = list.map(o => {
+        const pay = Array.isArray(o.payments) ? o.payments[0] : o.payments;
+        let btns = '';
+        if (o.status === 'new') btns = `<div class="grid grid-cols-2 gap-2"><button onclick="setOrdStatus('${o.id}','preparing')" class="btn-gold py-2 rounded-xl text-xs">Accept</button><button onclick="setOrdStatus('${o.id}','rejected')" class="py-2 rounded-xl text-xs bg-red-950 text-red-200">Reject</button></div>`;
+        if (o.status === 'preparing') btns = `<button onclick="setOrdStatus('${o.id}','ready')" class="w-full btn-gold py-2 rounded-xl text-xs">Mark Ready</button>`;
+        if (o.status === 'ready') btns = `<button onclick="setOrdStatus('${o.id}','completed')" class="w-full btn-gold py-2 rounded-xl text-xs">Complete Order</button>`;
+        return `
+          <div class="choqana-card rounded-2xl p-4 space-y-3">
+            <div class="flex justify-between items-center"><span class="font-luxury text-2xl font-bold">${o.order_code}</span><span class="text-xs text-[#F1D77E] font-bold">${fmt(o.total_amount)}</span></div>
+            <p class="text-xs text-[#B8ABA0]">${o.order_type === 'dine_in' ? '🍽️ Table ' + o.table_number : '🛍️ Takeaway'} • ${o.customer_name} (${o.customer_mobile})</p>
+            <div class="text-xs space-y-1 bg-[#130E0B] p-2.5 rounded-xl">${(o.order_items || []).map(i => `<div><strong>${i.quantity}×</strong> ${i.product_name}</div>`).join('')}</div>
+            <div class="flex justify-between items-center text-xs"><span class="uppercase font-bold text-amber-300">${pay?.method || 'CASH'} • ${pay?.status || 'PENDING'}</span>${pay?.status !== 'paid' ? `<button onclick="markPaid('${o.id}')" class="underline text-[#F1D77E]">Mark Paid</button>` : ''}</div>
+            ${btns}
+          </div>`;
+      }).join('') || `<p class="col-span-full text-center text-xs text-[#B8ABA0] py-8">No orders in ${staffTab}</p>`;
+    }
+
+    async function setOrdStatus(id, status) {
+      await db.from('orders').update({ status }).eq('id', id);
+      toast(`Moved to ${status.toUpperCase()}`);
+      loadOrders();
+    }
+
+    async function markPaid(orderId) {
+      await db.from('payments').update({ status: 'paid' }).eq('order_id', orderId);
+      toast('Marked PAID');
+      loadOrders();
+    }
+
+    // ADMIN FUNCTIONS
+    function setAdminSubTab(tab) {
+      document.querySelectorAll('.asub-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('asub-' + tab).classList.remove('hidden');
+      document.querySelectorAll('.atab-btn').forEach(b => b.className = 'atab-btn choqana-card px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap');
+      document.getElementById('atab-' + tab).className = 'atab-btn btn-gold px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap';
+      if (tab === 'products') renderAdminProducts();
+      if (tab === 'inventory') renderAdminStock();
+    }
+
+    function renderAdminOverview() {
+      const valid = orders.filter(o => o.status !== 'rejected');
+      const rev = valid.reduce((s, o) => s + Number(o.total_amount), 0);
+      const prof = valid.reduce((s, o) => s + Number(o.estimated_profit || 0), 0);
+      document.getElementById('kpi-rev').textContent = fmt(rev);
+      document.getElementById('kpi-ord').textContent = valid.length;
+      document.getElementById('kpi-aov').textContent = fmt(valid.length ? Math.round(rev / valid.length) : 0);
+      document.getElementById('kpi-prof').textContent = fmt(prof);
+
+      document.getElementById('admin-recent-list').innerHTML = valid.slice(0, 6).map(o =>
+        `<div class="flex justify-between py-2 border-b border-[#D4AF37]/10"><span><strong>${o.order_code}</strong> • ${o.customer_name}</span><span>${fmt(o.total_amount)} (${o.status})</span></div>`
+      ).join('');
+
+      const ctx = document.getElementById('adminChart');
+      if (ctx) {
+        if (chartObj) chartObj.destroy();
+        chartObj = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: valid.slice(0, 8).reverse().map(o => o.order_code),
+            datasets: [{ label: 'Order ₹', data: valid.slice(0, 8).reverse().map(o => o.total_amount), borderColor: '#D4AF37', fill: true, backgroundColor: 'rgba(212,175,55,0.15)' }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+      }
+    }
+
+    function renderAdminProducts() {
+      document.getElementById('admin-products-list').innerHTML = products.map(p => `
+        <div class="choqana-card rounded-2xl p-4 flex justify-between items-center">
+          <div><p class="font-bold text-sm">${p.name}</p><p class="text-xs text-[#F1D77E]">${fmt(p.price)}</p></div>
+          <button onclick="delProduct('${p.id}')" class="text-xs px-3 py-1.5 rounded-lg bg-red-950 text-red-200">Delete</button>
+        </div>`).join('');
+    }
+
+    async function addNewProduct(e) {
+      e.preventDefault();
+      const name = document.getElementById('np-name').value.trim();
+      const { data: created, error } = await db.from('products').insert({
+        name,
+        slug: name.toLowerCase().replace(/\s+/g, '-') + '-' + Date.now(),
+        category_id: categories[0]?.id,
+        description: 'Signature CHOQANA Frozen Chocolate Banana creation.',
+        price: Number(document.getElementById('np-price').value),
+        cost_price: Number(document.getElementById('np-cost').value),
+        image_url: document.getElementById('np-img').value.trim()
+      }).select().single();
+      if (error) return toast(error.message);
+      await db.from('inventory').insert({ product_id: created.id, stock_qty: 50 });
+      e.target.reset();
+      toast('Product Added!');
+      initApp().then(renderAdminProducts);
+    }
+
+    async function delProduct(id) {
+      await db.from('products').delete().eq('id', id);
+      toast('Deleted');
+      initApp().then(renderAdminProducts);
+    }
+
+    function renderAdminStock() {
+      document.getElementById('admin-stock-list').innerHTML = products.map(p => `
+        <div class="flex justify-between items-center p-3 rounded-xl bg-[#130E0B]">
+          <span class="text-sm font-bold">${p.name}</span>
+          <div class="flex gap-2">
+            <input id="stk-${p.id}" type="number" value="${p.inventory?.stock_qty ?? 0}" class="w-20 choqana-input rounded-lg px-2 py-1 text-xs" />
+            <button onclick="saveStock('${p.id}')" class="btn-gold px-3 py-1 rounded-lg text-xs">Save</button>
+          </div>
+        </div>`).join('');
+    }
+
+    async function saveStock(pid) {
+      const qty = Number(document.getElementById('stk-' + pid).value);
+      await db.from('inventory').upsert({ product_id: pid, stock_qty: qty });
+      await db.from('products').update({ is_available: qty > 0 }).eq('id', pid);
+      toast('Stock Updated');
+    }
+
+    function renderAdminQRs() {
+      const base = window.location.origin + window.location.pathname;
+      const list = ['Takeaway', 'T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8'];
+      document.getElementById('admin-qr-grid').innerHTML = list.map(t => {
+        const url = t === 'Takeaway' ? base : `${base}?table=${t}`;
+        const qr = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(url)}`;
+        return `<div class="p-3 rounded-2xl bg-[#130E0B] border border-[#D4AF37]/30 text-center space-y-2"><p class="text-xs font-bold text-[#F1D77E]">${t}</p><img src="${qr}" class="w-32 h-32 mx-auto rounded-lg bg-white p-1" /><a href="${qr}" target="_blank" class="block text-[11px] underline text-[#B8ABA0]">Open QR</a></div>`;
+      }).join('');
+    }
+
+    async function saveUPISetting() {
+      await db.from('business_settings').update({ upi_id: document.getElementById('set-upi').value.trim() }).eq('id', 1);
+      toast('UPI ID Saved!');
+    }
+
+    function downloadCSV() {
+      const csv = ['OrderID,Customer,Mobile,Type,Table,Status,Total', ...orders.map(o => `${o.order_code},"${o.customer_name}",${o.customer_mobile},${o.order_type},${o.table_number || ''},${o.status},${o.total_amount}`)].join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+      a.download = 'CHOQANA_Report.csv';
+      a.click();
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
